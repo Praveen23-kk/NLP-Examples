@@ -6,11 +6,13 @@ These notes were written while following the NLP series on Krish Naik's YouTube 
 
 ## Notebooks
 
-| Notebook | Topic | What it covers |
-|---|---|---|
-| [`Tokenization.ipynb`](Tokenization.ipynb) | Tokenization | Splitting a paragraph into sentences, and sentences into words |
-| [`Stemming_and_it_types_Text_Preprocessing.ipynb`](Stemming_and_it_types_Text_Preprocessing.ipynb) | Stemming | Reducing words to their root form with three different stemmers |
-| [`Lemmatization_Text_Preprocessing.ipynb`](Lemmatization_Text_Preprocessing.ipynb) | Lemmatization | Reducing words to real dictionary base forms with `WordNetLemmatizer` |
+| # | Notebook | Topic | What it covers |
+|---|---|---|---|
+| 1 | [`Tokenization.ipynb`](Tokenization.ipynb) | Tokenization | Splitting a paragraph into sentences, and sentences into words |
+| 2 | [`Stemming_and_it_types_Text_Preprocessing.ipynb`](Stemming_and_it_types_Text_Preprocessing.ipynb) | Stemming | Reducing words to their root form with three different stemmers |
+| 3 | [`Lemmatization_Text_Preprocessing.ipynb`](Lemmatization_Text_Preprocessing.ipynb) | Lemmatization | Reducing words to real dictionary base forms with `WordNetLemmatizer` |
+| 4 | [`Text_Preprocessing_stopwords_with_NLTK.ipynb`](Text_Preprocessing_stopwords_with_NLTK.ipynb) | Stopword removal | Removing common words, then stemming or lemmatizing what's left: a full preprocessing pipeline |
+| 5 | [`Parts_of_Speech_Tagging.ipynb`](Parts_of_Speech_Tagging.ipynb) | POS tagging | Labelling each word as a noun, verb, adjective and so on with `nltk.pos_tag` |
 
 ### 1. Tokenization
 
@@ -22,8 +24,6 @@ Tokenization breaks raw text into smaller units (tokens) that a model can work w
 | Word tokenization | `word_tokenize` | Paragraph or sentence → words, with punctuation as separate tokens |
 | Word-punct tokenization | `wordpunct_tokenize` | Splits on every punctuation character (e.g. `don't` → `don`, `'`, `t`) |
 | Treebank tokenization | `TreebankWordTokenizer` | Penn Treebank rules; keeps mid-text full stops attached (`NLP.`) and only splits the final one |
-
-Example:
 
 ```python
 from nltk.tokenize import sent_tokenize, word_tokenize
@@ -46,8 +46,6 @@ Stemming chops word endings to reach a common base form, so that `eating`, `eats
 | `RegexpStemmer` | Removes suffixes that match a regular expression you supply, e.g. `'ing$\|s$\|e$\|able$'` |
 | `SnowballStemmer` | An improved Porter ("Porter2"), supports many languages and handles more cases (`fairly` → `fair`) |
 
-Comparison from the notebook:
-
 | Word | Porter | Snowball |
 |---|---|---|
 | eating | eat | eat |
@@ -55,8 +53,6 @@ Comparison from the notebook:
 | fairly | fairli | fair |
 | sportingly | sportingli | sport |
 | goes | goe | goe |
-
-Example:
 
 ```python
 from nltk.stem import PorterStemmer, RegexpStemmer, SnowballStemmer
@@ -66,7 +62,7 @@ RegexpStemmer('ing$|s$|e$|able$', min=4).stem("working")       # 'work'
 SnowballStemmer("english").stem("sportingly")                  # 'sport'
 ```
 
-> Stemming can strip too much or too little (`goes` → `goe`). When you need real dictionary words, use **lemmatization** (next section).
+> Stemming can strip too much or too little (`goes` → `goe`). When you need real dictionary words, use **lemmatization**.
 
 ### 3. Lemmatization
 
@@ -81,21 +77,12 @@ Lemmatization reduces a word to its **lemma**, the real dictionary form, by look
 | `'a'` | Adjective |
 | `'r'` | Adverb |
 
-Results from the notebook (`pos='v'`):
-
-| Word | Lemma |
+| Word (`pos='v'`) | Lemma |
 |---|---|
 | going | go |
-| eating | eat |
-| eats | eat |
-| writing | write |
-| writes | write |
-| programing | program |
-| programs | program |
-
-Words that are already a base form in WordNet stay as they are (`fairly` → `fairly`, `sportingly` → `sportingly`).
-
-Example:
+| eating / eats | eat |
+| writing / writes | write |
+| programing / programs | program |
 
 ```python
 import nltk
@@ -108,14 +95,81 @@ lemmatizer.lemmatize("going", pos='v')   # 'go'
 lemmatizer.lemmatize("goes")             # 'go'
 ```
 
-**Stemming vs lemmatization**
-
 | | Stemming | Lemmatization |
 |---|---|---|
 | Output | May not be a real word (`goe`, `fairli`) | Always a dictionary word (`go`) |
 | How | Rule-based suffix stripping | Dictionary (WordNet) lookup + POS |
 | Speed | Faster | Slower |
 | Typical use | Search, quick text normalisation | Chatbots, Q&A, tasks where meaning matters |
+
+### 4. Stopword removal
+
+**Stopwords** are very common words (`the`, `is`, `and`, `of`, ...) that carry little meaning on their own. Removing them shrinks the vocabulary and lets a model focus on the informative words. NLTK ships a list of ~198 English stopwords in `stopwords.words('english')`.
+
+The notebook runs a short history paragraph (the Treaty of Brest-Litovsk) through a full pipeline:
+
+1. Split the paragraph into sentences with `sent_tokenize`
+2. Split each sentence into words with `word_tokenize`
+3. Drop every word found in the English stopword list
+4. Normalise the remaining words with `PorterStemmer`, `SnowballStemmer` or `WordNetLemmatizer`
+5. Join the words back into a sentence
+
+```python
+import nltk
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
+
+nltk.download('stopwords')
+nltk.download('punkt_tab')
+
+stemmer = PorterStemmer()
+stop_words = set(stopwords.words('english'))
+
+sentences = nltk.sent_tokenize(paragraph)
+for i in range(len(sentences)):
+    words = nltk.word_tokenize(sentences[i])
+    words = [stemmer.stem(w) for w in words if w not in stop_words]
+    sentences[i] = ' '.join(words)
+```
+
+Output (first sentence):
+
+```
+treati brest-litovsk separ peac treati sign 3 march 1918 russia central power ( germani , austria-hungari , ottoman empir , bulgaria ) , russia withdraw world war .
+```
+
+> Tip: build the stopword list into a `set` once, outside the loop. Calling `set(stopwords.words('english'))` for every word is slow.
+
+### 5. Parts-of-speech (POS) tagging
+
+POS tagging labels each word with its grammatical role. NLTK's `pos_tag` uses an averaged perceptron model and returns Penn Treebank tags.
+
+```python
+import nltk
+nltk.download('averaged_perceptron_tagger_eng')
+
+nltk.pos_tag(nltk.word_tokenize("Taj Mahal is a Beautiful Monument"))
+# [('Taj', 'NNP'), ('Mahal', 'NNP'), ('is', 'VBZ'),
+#  ('a', 'DT'), ('Beautiful', 'JJ'), ('Monument', 'NN')]
+```
+
+The notebook also tags every sentence of a speech by Dr. A. P. J. Abdul Kalam ("I have three visions for India") after removing stopwords.
+
+Common tags:
+
+| Tag | Meaning | Tag | Meaning |
+|---|---|---|---|
+| `NN` | Noun, singular | `VB` | Verb, base form |
+| `NNS` | Noun, plural | `VBD` | Verb, past tense |
+| `NNP` | Proper noun, singular | `VBG` | Verb, gerund / present participle |
+| `NNPS` | Proper noun, plural | `VBN` | Verb, past participle |
+| `PRP` | Personal pronoun | `VBP` | Verb, present, not 3rd person |
+| `JJ` | Adjective | `VBZ` | Verb, present, 3rd person singular |
+| `JJR` / `JJS` | Comparative / superlative adjective | `RB` | Adverb |
+| `DT` | Determiner | `IN` | Preposition / subordinating conjunction |
+| `CD` | Cardinal number | `CC` | Coordinating conjunction |
+
+The notebook lists the full tag set. You can also print it with `nltk.help.upenn_tagset()`.
 
 ## Getting started
 
@@ -138,8 +192,10 @@ Then download the NLTK data once (the notebooks do this for you):
 
 ```python
 import nltk
-nltk.download('punkt_tab')   # tokenizers
-nltk.download('wordnet')     # lemmatizer
+nltk.download('punkt_tab')                       # tokenizers
+nltk.download('wordnet')                         # lemmatizer
+nltk.download('stopwords')                       # stopword lists
+nltk.download('averaged_perceptron_tagger_eng')  # POS tagger
 ```
 
 ### Run in Google Colab
@@ -148,13 +204,11 @@ Open any notebook on GitHub and replace `github.com` with `githubtocolab.com` in
 
 ## Roadmap
 
-Planned next topics in the preprocessing series:
-
 - [x] Tokenization
 - [x] Stemming
 - [x] Lemmatization
-- [ ] Stopword removal
-- [ ] Parts-of-speech tagging
+- [x] Stopword removal
+- [x] Parts-of-speech tagging
 - [ ] Named entity recognition
 - [ ] Bag of Words, TF-IDF and Word2Vec
 
