@@ -1,342 +1,504 @@
-# NLP Examples
+# Natural Language Processing (NLP) with Python
 
-Hands-on Jupyter notebooks covering the first steps of text preprocessing in Natural Language Processing, built with NLTK. Each notebook is short and keeps its saved output, so you can read the result of every technique and compare them side by side.
+A collection of hands-on Jupyter notebooks documenting my journey in Natural Language Processing (NLP), from basic text preprocessing to numerical feature extraction using Python, NLTK and Scikit-learn.
 
-These notes were written while following the NLP series on Krish Naik's YouTube channel.
+The repository focuses on understanding how raw, unstructured text is processed and converted into meaningful numerical representations that machine learning models can use.
 
-## Notebooks
+## Topics Covered
 
-| # | Notebook | Topic | What it covers |
-|---|----------|-------|----------------|
-| 1 | `Tokenization.ipynb` | Tokenization | Splitting a paragraph into sentences, and sentences into words |
-| 2 | `Stemming_and_it_types_Text_Preprocessing.ipynb` | Stemming | Reducing words to their root form with three different stemmers |
-| 3 | `Lemmatization_Text_Preprocessing.ipynb` | Lemmatization | Reducing words to dictionary base forms with `WordNetLemmatizer` |
-| 4 | `Text_Preprocessing_stopwords_with_NLTK.ipynb` | Stopword removal | Removing common words, then stemming or lemmatizing what's left: a full preprocessing pipeline |
-| 5 | `Parts_of_Speech_Tagging.ipynb` | POS tagging | Labelling each word as a noun, verb, adjective and so on with `nltk.pos_tag` |
-| 6 | `Name-entity-recogintion.ipynb` | Named entity recognition | Grouping tagged words into named entities (people, places, organisations) and drawing the chunk tree |
+- Tokenization
+- Stemming and its types
+- Lemmatization
+- Stopword removal
+- Parts of Speech (POS) tagging
+- Named Entity Recognition (NER)
+- Bag of Words (BoW)
+- Binary Bag of Words
+- Text cleaning using Regular Expressions
 
-Notebooks 1–5 were written in Google Colab. Notebook 6 was run locally (Anaconda on Windows).
+## Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| Python | Programming language |
+| NLTK | Text preprocessing and linguistic analysis |
+| Pandas | Dataset loading and manipulation |
+| Scikit-learn | Text feature extraction |
+| Regular Expressions | Text cleaning |
+| Jupyter Notebook | Interactive development |
+| SVGling | Named entity tree visualization |
+
+## Repository Structure
+
+| Notebook | Description |
+|----------|-------------|
+| [Tokenization.ipynb](Tokenization.ipynb) | Sentence and word tokenization |
+| [Stemming_and_it_types_Text_Preprocessing.ipynb](Stemming_and_it_types_Text_Preprocessing.ipynb) | Comparison of Porter, Regexp and Snowball stemmers |
+| [Lemmatization_Text_Preprocessing.ipynb](Lemmatization_Text_Preprocessing.ipynb) | Word normalization using WordNet |
+| [Text_Preprocessing_stopwords_with_NLTK.ipynb](Text_Preprocessing_stopwords_with_NLTK.ipynb) | Stopword removal and text preprocessing |
+| [Parts_of_Speech_Tagging.ipynb](Parts_of_Speech_Tagging.ipynb) | Grammatical classification of words |
+| [Name-entity-recogintion.ipynb](Name-entity-recogintion.ipynb) | Named entity extraction and visualization |
+| [Bag of words.ipynb](Bag%20of%20words.ipynb) | Binary Bag of Words implementation using SMS spam data |
+
+## NLP Preprocessing Pipeline
+
+```mermaid
+flowchart TD
+    A[Raw Text Dataset] --> B[Text Cleaning]
+    B --> C[Lowercase Conversion]
+    C --> D[Tokenization]
+    D --> E[Stopword Removal]
+    E --> F[Stemming or Lemmatization]
+    F --> G[Processed Corpus]
+    G --> H[Bag of Words]
+    H --> I[Numerical Feature Matrix]
+```
 
 ## 1. Tokenization
 
-Tokenization breaks raw text into smaller units (tokens) that a model can work with.
+Tokenization breaks a paragraph into smaller units, such as sentences and words.
 
-| Technique | NLTK function | Behaviour |
-|-----------|---------------|-----------|
-| Sentence tokenization | `sent_tokenize` | Paragraph → list of sentences |
-| Word tokenization | `word_tokenize` | Paragraph or sentence → words, with punctuation as separate tokens |
-| Word-punct tokenization | `wordpunct_tokenize` | Splits on every punctuation character |
-| Treebank tokenization | `TreebankWordTokenizer` | Penn Treebank rules; keeps mid-text full stops attached (`NLP.`, `Channel.`) and only splits the final one |
+### Techniques Implemented
+
+- Sentence Tokenization
+- Word Tokenization
+- WordPunct Tokenization
+- Treebank Word Tokenization
 
 ```python
-from nltk.tokenize import sent_tokenize, word_tokenize, TreebankWordTokenizer
+from nltk.tokenize import word_tokenize
 
-corpus = """Hello Welcome to Praveen Kumar Learning NLP. from Krish Naik YouTube Channel.
-Please Do be Consistent and brave to finish it and proud of yourself."""
+text = "I am learning Natural Language Processing."
 
-sent_tokenize(corpus)
-# ['Hello Welcome to Praveen Kumar Learning NLP.',
-#  'from Krish Naik YouTube Channel.',
-#  'Please Do be Consistent and brave to finish it and proud of yourself.']
-
-word_tokenize(corpus)
-# 28 tokens: [..., 'Learning', 'NLP', '.', 'from', ..., 'Channel', '.', 'Please', ..., 'yourself', '.']
-
-TreebankWordTokenizer().tokenize(corpus)
-# 26 tokens: [..., 'Learning', 'NLP.', 'from', ..., 'Channel.', 'Please', ..., 'yourself', '.']
+print(word_tokenize(text))
 ```
 
-`word_tokenize` and `wordpunct_tokenize` give the same result on this corpus. They differ on contractions:
+**Output**
 
-| Input | `word_tokenize` | `wordpunct_tokenize` |
-|-------|-----------------|----------------------|
-| `don't` | `do`, `n't` | `don`, `'`, `t` |
+```python
+['I', 'am', 'learning', 'Natural', 'Language', 'Processing', '.']
+```
 
 ## 2. Stemming
 
-Stemming chops word endings to reach a common base form, so that `eating`, `eats` → `eat`. It is fast but rule-based, so the result is not always a real word.
+Stemming reduces words to a common base by removing prefixes or suffixes. The resulting stem may not be a valid dictionary word.
 
-| Stemmer | Notes |
-|---------|-------|
-| `PorterStemmer` | The classic algorithm. Good general results, but can produce odd stems (`fairly` → `fairli`) |
-| `RegexpStemmer` | Removes suffixes that match a regular expression you supply, e.g. `'ing$\|s$\|e$\|able$'` |
-| `SnowballStemmer` | An improved Porter ("Porter2"), supports many languages and handles more cases (`fairly` → `fair`) |
+### Stemming Algorithms
 
-| Word | Porter | Snowball |
-|------|--------|----------|
-| eating / eats | eat | eat |
-| writing / writes | write | write |
-| programing / programs | program | program |
-| fairly | fairli | fair |
-| sportingly | sportingli | sport |
-| goes | goe | goe |
+| Algorithm | Description |
+|-----------|-------------|
+| Porter Stemmer | Uses predefined suffix removal rules |
+| Regexp Stemmer | Uses custom regular expression patterns |
+| Snowball Stemmer | Supports multiple languages and refined stemming rules |
 
 ```python
-from nltk.stem import PorterStemmer, RegexpStemmer, SnowballStemmer
+from nltk.stem import PorterStemmer
 
-PorterStemmer().stem("gaming")                            # 'game'
-RegexpStemmer('ing$|s$|e$|able$', min=4).stem("working")   # 'work'
-SnowballStemmer("english").stem("sportingly")              # 'sport'
+stemmer = PorterStemmer()
+
+words = ["eating", "eats", "writing", "writes"]
+
+for word in words:
+    print(word, "->", stemmer.stem(word))
 ```
 
-Stemming can strip too much or too little (`goes` → `goe`). When you need real dictionary words, use lemmatization.
+**Output**
+
+```text
+eating -> eat
+eats -> eat
+writing -> write
+writes -> write
+```
 
 ## 3. Lemmatization
 
-Lemmatization reduces a word to its **lemma**, the dictionary form, by looking it up in the WordNet lexical database. Unlike stemming, it does not invent non-words (`goes` → `go`, not `goe`).
-
-`WordNetLemmatizer.lemmatize(word, pos)` takes an optional part-of-speech tag, which changes the result:
-
-| `pos` | Meaning |
-|-------|---------|
-| `'n'` | Noun (default) |
-| `'v'` | Verb |
-| `'a'` | Adjective |
-| `'r'` | Adverb |
-
-| Word (`pos='v'`) | Lemma |
-|------------------|-------|
-| going | go |
-| eating / eats | eat |
-| writing / writes | write |
-| programing / programs | program |
+Lemmatization converts words into their dictionary base forms using vocabulary and grammatical information.
 
 ```python
-import nltk
 from nltk.stem import WordNetLemmatizer
 
-nltk.download('wordnet')
-
 lemmatizer = WordNetLemmatizer()
-lemmatizer.lemmatize("going", pos='v')     # 'go'
-lemmatizer.lemmatize("goes")               # 'go'
-lemmatizer.lemmatize("fairly", pos='v')    # 'fairly'      (no verb entry: returned unchanged)
-lemmatizer.lemmatize("sportingly")         # 'sportingly'  (not in WordNet: returned unchanged)
+
+print(lemmatizer.lemmatize("going", pos="v"))
 ```
 
-Two things to remember:
+**Output**
 
-- If WordNet has no entry for the word under the given `pos`, the word comes back unchanged. Passing the right `pos` matters.
-- The lookup is case-sensitive. `lemmatize("signed", pos='v')` gives `sign`, but `lemmatize("SIGNED", pos='v')` gives `SIGNED`. Lowercase your text first.
+```text
+go
+```
 
-| | Stemming | Lemmatization |
-|---|----------|---------------|
-| Output | May not be a real word (`goe`, `fairli`) | A dictionary word, or the input unchanged |
-| How | Rule-based suffix stripping | Dictionary (WordNet) lookup + POS |
-| Speed | Faster | Slower |
-| Typical use | Search, quick text normalisation | Chatbots, Q&A, tasks where meaning matters |
+### Stemming vs Lemmatization
 
-## 4. Stopword removal
+| Feature | Stemming | Lemmatization |
+|---------|----------|---------------|
+| Approach | Rule-based word reduction | Dictionary-based normalization |
+| Speed | Generally faster | Generally slower |
+| Output | May produce incomplete words | Usually produces dictionary words |
+| Grammatical information | Not required | Can use POS information |
+| Example: going | go | go |
+| Example: studies | studi | study |
 
-Stopwords are very common words (`the`, `is`, `and`, `of`, ...) that carry little meaning on their own. Removing them shrinks the vocabulary and lets a model focus on the informative words. NLTK ships a list of 198 English stopwords in `stopwords.words('english')`, all lowercase.
+## 4. Stopword Removal
 
-The notebook runs a history paragraph about the Treaty of Brest-Litovsk (15 sentences) through a full pipeline:
-
-1. Split the paragraph into sentences with `sent_tokenize`
-2. Split each sentence into words with `word_tokenize`
-3. Drop every word found in the English stopword list
-4. Normalise the remaining words with `PorterStemmer`, `SnowballStemmer` or `WordNetLemmatizer`
-5. Join the words back into a sentence
+Stopwords are frequently occurring words such as "the", "is", "and" and "are". Removing them can reduce the vocabulary size in certain NLP applications.
 
 ```python
-import nltk
 from nltk.corpus import stopwords
-from nltk.stem import PorterStemmer
 
-nltk.download('stopwords')
-nltk.download('punkt_tab')
+stop_words = set(stopwords.words("english"))
 
-stemmer = PorterStemmer()
-stop_words = set(stopwords.words('english'))
+sentence = "I am learning natural language processing"
 
-sentences = nltk.sent_tokenize(paragraph)
-for i in range(len(sentences)):
-    words = nltk.word_tokenize(sentences[i])
-    words = [stemmer.stem(w.lower()) for w in words if w.lower() not in stop_words]
-    sentences[i] = ' '.join(words)
+filtered_words = [
+    word for word in sentence.lower().split()
+    if word not in stop_words
+]
+
+print(filtered_words)
 ```
 
-First sentence after the pipeline, for each normaliser:
-
-| Normaliser | Output |
-|------------|--------|
-| `PorterStemmer` | treati brest-litovsk separ peac treati sign 3 march 1918 russia central power ( germani , austria-hungari , ottoman empir , bulgaria ) , russia withdrew world war . |
-| `SnowballStemmer` | Same as Porter for this sentence. They differ elsewhere, e.g. `belarus` → `belaru` (Porter) vs `belarus` (Snowball) |
-| `WordNetLemmatizer` (`pos='v'`) | treaty brest-litovsk separate peace treaty sign 3 march 1918 russia central power ( germany , austria-hungary , ottoman empire , bulgaria ) , russia withdraw world war . |
-
-The stemmers leave the irregular verb `withdrew` alone and cut `treaty` to `treati`. The lemmatizer keeps real words and turns `withdrew` into `withdraw`.
-
-**Tips**
-
-- Compare `w.lower()` against the stopword list. The list is lowercase, so `The` and `I` slip through a case-sensitive check.
-- Build the stopword `set` once, outside the loop. Calling `set(stopwords.words('english'))` for every word is far slower.
-- Re-tokenize the paragraph before trying a different stemmer or lemmatizer, otherwise the second one runs on text the first has already changed.
-
-## 5. Parts-of-speech (POS) tagging
-
-POS tagging labels each word with its grammatical role. NLTK's `pos_tag` uses an averaged perceptron model and returns Penn Treebank tags.
+**Output**
 
 ```python
-import nltk
-nltk.download('punkt_tab')
-nltk.download('averaged_perceptron_tagger_eng')
-
-nltk.pos_tag(nltk.word_tokenize("Taj Mahal is a Beautiful Monument"))
-# [('Taj', 'NNP'), ('Mahal', 'NNP'), ('is', 'VBZ'),
-#  ('a', 'DT'), ('Beautiful', 'JJ'), ('Monument', 'NN')]
+['learning', 'natural', 'language', 'processing']
 ```
 
-The notebook also tags all 21 sentences of a speech by Dr. A. P. J. Abdul Kalam ("I have three visions for India") after removing stopwords.
+Stopword removal depends on the application. Words such as "not" can carry important information in sentiment analysis.
 
-The tagger relies on the surrounding words, so removing stopwords first makes it less accurate. Tag the full sentence when accuracy matters:
+## 5. Parts of Speech Tagging
 
-| Input to `pos_tag` | Tag for `respect` |
-|--------------------|-------------------|
-| `Because we respect the freedom of others .` | `VBP` (verb, correct) |
-| `Because respect freedom others .` (stopwords removed) | `NN` (noun, wrong) |
-
-Common tags:
-
-| Tag | Meaning | Tag | Meaning |
-|-----|---------|-----|---------|
-| NN | Noun, singular | VB | Verb, base form |
-| NNS | Noun, plural | VBD | Verb, past tense |
-| NNP | Proper noun, singular | VBG | Verb, gerund / present participle |
-| NNPS | Proper noun, plural | VBN | Verb, past participle |
-| PRP | Personal pronoun | VBP | Verb, present, not 3rd person |
-| JJ | Adjective | VBZ | Verb, present, 3rd person singular |
-| JJR / JJS | Comparative / superlative adjective | RB | Adverb |
-| DT | Determiner | IN | Preposition / subordinating conjunction |
-| CD | Cardinal number | CC | Coordinating conjunction |
-
-The notebook lists the full tag set. You can also print it with `nltk.help.upenn_tagset()` after `nltk.download('tagsets_json')`.
-
-## 6. Named entity recognition (NER)
-
-POS tagging labels single words. NER goes one step further and groups neighbouring words into **named entities** — a person, a place, an organisation — so that `Gustave Eiffel` is read as one PERSON rather than two proper nouns.
-
-`nltk.ne_chunk` takes POS-tagged tokens and returns a tree: plain `(word, tag)` leaves for ordinary words, and a labelled subtree for every entity it finds. The pipeline is always the same three steps:
+Parts of Speech (POS) tagging identifies the grammatical role of each word in a sentence.
 
 ```python
 import nltk
 
-nltk.download('punkt_tab')
-nltk.download('averaged_perceptron_tagger_eng')
-nltk.download('maxent_ne_chunker_tab')
-nltk.download('words')
+text = "Taj Mahal is a Beautiful Monument"
 
-sentence = ("The Eiffel Tower is a famous landmark located in Paris, France. "
-            "It was built in 1889 and named after Gustave Eiffel. "
-            "It is made of iron and stands 330 metres tall, including its antenna.")
+tokens = nltk.word_tokenize(text)
 
-words = nltk.word_tokenize(sentence)        # 1. tokenize
-tags  = nltk.pos_tag(words)                 # 2. POS tag
-tree  = nltk.ne_chunk(tags)                 # 3. chunk into entities
+print(nltk.pos_tag(tokens))
 ```
 
-Entities found in that sentence:
+### Common POS Tags
 
-| Entity | Label |
-|--------|-------|
-| Eiffel Tower | ORGANIZATION |
-| Paris | GPE |
-| France | GPE |
-| Gustave Eiffel | PERSON |
+| Tag | Meaning |
+|-----|---------|
+| NN | Noun |
+| NNP | Proper noun |
+| NNS | Plural noun |
+| VB | Base form of verb |
+| VBG | Verb ending in -ing |
+| JJ | Adjective |
+| RB | Adverb |
+| DT | Determiner |
+| PRP | Personal pronoun |
 
-`GPE` is a geo-political entity (a city, state or country). The classifier is statistical, so it does make mistakes — here it reads *Eiffel Tower* as an ORGANIZATION rather than a FACILITY.
+The notebook also demonstrates POS tagging using an excerpt from a speech by Dr. A. P. J. Abdul Kalam.
 
-Labels the chunker can produce: `PERSON`, `ORGANIZATION`, `GPE`, `LOCATION`, `FACILITY`, `GSP`.
+## 6. Named Entity Recognition (NER)
 
-### Drawing the tree
+Named Entity Recognition identifies and classifies real-world entities within unstructured text.
 
-`tree.draw()` opens a Tkinter window. In a notebook that often fails outright — on this setup it raised:
+### Entity Categories
 
-```
-ValueError: invalid literal for int() with base 10: '10c'
-```
-
-The fix is to render the tree inline as SVG with **svgling** instead:
+- Person
+- Organization
+- Geographical location
+- Facility
+- Geo-political entity
 
 ```python
-%pip install svgling
-
+import nltk
 import svgling
+
 from IPython.display import display
+
+sentence = "The Eiffel Tower is located in Paris, France."
+
+words = nltk.word_tokenize(sentence)
+
+tags = nltk.pos_tag(words)
+
+tree = nltk.ne_chunk(tags)
 
 display(svgling.draw_tree(tree))
 ```
 
-That draws the full chunk tree in the notebook output, with each entity as a labelled branch:
+The notebook demonstrates how to extract named entities and visualize their hierarchical structure using NLTK and SVGling.
 
+## 7. Bag of Words (BoW)
+
+Bag of Words is a feature extraction technique that converts text into numerical vectors based on the occurrence of words in a vocabulary.
+
+This notebook applies the technique to an SMS spam dataset.
+
+### Dataset Information
+
+| Property | Details |
+|----------|---------|
+| Dataset | SMS Spam Collection |
+| Total messages | 5,572 |
+| Input column | message |
+| Target column | label |
+| Classes | ham, spam |
+| Feature extraction | CountVectorizer |
+| Maximum features | 100 |
+| Binary encoding | Enabled |
+| Output matrix shape | (5572, 100) |
+
+### Step 1. Load the Dataset
+
+```python
+import pandas as pd
+
+messages = pd.read_csv(
+    "SpamClassifermaster/SMSSpamCollection.txt",
+    sep="\t",
+    names=["label", "message"]
+)
+
+messages.head()
 ```
-(S The/DT (ORGANIZATION Eiffel/NNP Tower/NNP) is/VBZ a/DT famous/JJ landmark/NN
-   located/VBN in/IN (GPE Paris/NNP) ,/, (GPE France/NNP) ./. ...
-   named/VBN after/IN (PERSON Gustave/NNP Eiffel/NNP) ./. ...)
+
+### Step 2. Text Cleaning and Preprocessing
+
+The preprocessing pipeline performs the following operations.
+
+- Removes numbers and special characters.
+- Converts text to lowercase.
+- Splits messages into words.
+- Removes English stopwords.
+- Applies Porter Stemming.
+- Creates a cleaned corpus.
+
+The following implementation loads stopwords once to improve processing speed.
+
+```python
+import re
+
+from nltk.corpus import stopwords
+from nltk.stem import PorterStemmer
+
+ps = PorterStemmer()
+
+stop_words = set(stopwords.words("english"))
+
+corpus = []
+
+for text in messages["message"].fillna(""):
+
+    review = re.sub("[^a-zA-Z]", " ", text)
+
+    review = review.lower().split()
+
+    review = [
+        ps.stem(word)
+        for word in review
+        if word not in stop_words
+    ]
+
+    review = " ".join(review)
+
+    corpus.append(review)
 ```
 
-## Getting started
+### Step 3. Feature Extraction
 
-### Requirements
+```python
+from sklearn.feature_extraction.text import CountVectorizer
 
-- Python 3.10+ (required by current NLTK releases)
-- NLTK 3.9 or newer. The data package names used here (`punkt_tab`, `averaged_perceptron_tagger_eng`, `maxent_ne_chunker_tab`) do not exist in older versions
-- Jupyter Notebook / JupyterLab, or Google Colab
-- svgling (only for drawing the NER tree in notebook 6)
+cv = CountVectorizer(
+    max_features=100,
+    binary=True
+)
 
-The notebooks were saved with NLTK 3.9.1 on Python 3.13. The outputs quoted in this README were re-checked with NLTK 3.10.4.
+X = cv.fit_transform(corpus).toarray()
 
-### Run locally
+print(X.shape)
+```
+
+**Output**
+
+```text
+(5572, 100)
+```
+
+Each row represents an SMS message, and each column represents a selected vocabulary term.
+
+### Understanding Binary Bag of Words
+
+Consider the following three messages.
+
+```text
+Message 1: free money
+Message 2: free free offer
+Message 3: money offer
+```
+
+**Standard Bag of Words**
+
+| Message | free | money | offer |
+|---------|------|-------|-------|
+| Message 1 | 1 | 1 | 0 |
+| Message 2 | 2 | 0 | 1 |
+| Message 3 | 0 | 1 | 1 |
+
+**Binary Bag of Words**
+
+| Message | free | money | offer |
+|---------|------|-------|-------|
+| Message 1 | 1 | 1 | 0 |
+| Message 2 | 1 | 0 | 1 |
+| Message 3 | 0 | 1 | 1 |
+
+Binary Bag of Words records whether a word is present (1) or absent (0), regardless of how many times it appears.
+
+### Limitations of Bag of Words
+
+- Ignores word order.
+- Does not capture contextual meaning.
+- Can generate high-dimensional sparse matrices.
+- Treats related words as separate features.
+- Cannot directly capture semantic similarity.
+
+## Installation and Setup
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Praveen23-kk/NLP-Examples.git
+
 cd NLP-Examples
-pip install "nltk>=3.9" notebook svgling
-jupyter notebook
 ```
 
-Then download the NLTK data once. Not every notebook downloads everything it needs, so run this first:
+### 2. Create a Virtual Environment
+
+```bash
+conda create -n nlp-env python=3.11 -y
+
+conda activate nlp-env
+```
+
+### 3. Install Dependencies
+
+```bash
+pip install nltk pandas scikit-learn jupyter svgling ipykernel
+```
+
+### 4. Download NLTK Resources
 
 ```python
 import nltk
-nltk.download('punkt_tab')                       # tokenizers
-nltk.download('wordnet')                         # lemmatizer
-nltk.download('stopwords')                       # stopword lists
-nltk.download('averaged_perceptron_tagger_eng')  # POS tagger
-nltk.download('maxent_ne_chunker_tab')           # named entity chunker
-nltk.download('words')                           # word list used by the chunker
+
+resources = [
+    "punkt",
+    "punkt_tab",
+    "stopwords",
+    "wordnet",
+    "omw-1.4",
+    "averaged_perceptron_tagger_eng",
+    "maxent_ne_chunker_tab",
+    "words"
+]
+
+for resource in resources:
+    nltk.download(resource)
 ```
 
-### Run in Google Colab
+### 5. Configure the Dataset
 
-Open any notebook on GitHub and replace `github.com` with `githubtocolab.com` in the URL, or upload the `.ipynb` file at [colab.research.google.com](https://colab.research.google.com). NLTK is already installed in Colab.
+Place the SMS dataset at the following location relative to the repository root.
 
-## Known issues
+```text
+SpamClassifermaster/SMSSpamCollection.txt
+```
 
-The saved outputs are worth reading as they are, but a few cells need attention before "Run all" works cleanly.
+Update the absolute Windows paths in the Bag of Words notebook to use the relative path shown above.
 
-| Notebook | Issue | Fix |
-|----------|-------|-----|
-| 1 | `wordpunct_tokenize` is imported, but the next cell calls `word_tokenize` again | Call `wordpunct_tokenize(corpus)` |
-| 4 | The comment above `paragraph` calls it a speech; the text is an encyclopedia paragraph on the Treaty of Brest-Litovsk | Correct the comment |
-| 4 | The stopword check is case-sensitive, so `The` and `I` are kept | Compare `word.lower()` |
-| 4 | The Porter, Snowball and lemmatizer loops all overwrite the same `sentences` list, so each runs on the previous one's output. The saved outputs come from repeated runs and will not match a fresh "Run all" | Call `nltk.sent_tokenize(paragraph)` again before each loop |
-| 4 | The lemmatizer loop passes `word.upper()`, and upper-case words are returned unchanged | Use `word.lower()` |
-| 4 | `set(stopwords.words('english'))` is rebuilt for every word | Build it once before the loop |
-| 5 | The tag list is in a code cell, which raises `SyntaxError` | Change the cell type to Markdown |
-| 5 | `nltk.sent_tokenize` is called one line before `import nltk` (`NameError` on a fresh kernel), and `punkt_tab` / `stopwords` are never downloaded | Move the import to the top and add the downloads |
-| 6 | The `.draw()` cell raises `ValueError` and stops "Run all"; `punkt_tab` is never downloaded | Skip or delete that cell and use the svgling cell; add the download |
+### 6. Launch Jupyter Notebook
 
-## Roadmap
+```bash
+jupyter notebook
+```
+
+Open the desired notebook and execute the cells sequentially. In the POS tagging notebook, import `nltk` before calling `nltk.sent_tokenize()`.
+
+## Learning Progress
+
+### Text Preprocessing
 
 - [x] Tokenization
-- [x] Stemming
+- [x] Porter Stemming
+- [x] Regexp Stemming
+- [x] Snowball Stemming
 - [x] Lemmatization
-- [x] Stopword removal
-- [x] Parts-of-speech tagging
-- [x] Named entity recognition
-- [ ] Bag of Words, TF-IDF and Word2Vec
+- [x] Stopword Removal
+- [x] Parts of Speech Tagging
+- [x] Named Entity Recognition
 
-## Acknowledgements
+### Feature Engineering
 
-- [NLTK documentation](https://www.nltk.org/)
-- Krish Naik's YouTube channel for the NLP learning series
+- [x] Bag of Words
+- [x] Binary Bag of Words
+- [ ] N-Grams
+- [ ] TF-IDF
+- [ ] Word2Vec
+- [ ] Average Word2Vec
+- [ ] FastText
+
+### Machine Learning Applications
+
+- [ ] SMS Spam Classification
+- [ ] Sentiment Analysis
+- [ ] Text Classification
+- [ ] Document Similarity
+- [ ] Model Evaluation and Comparison
+
+### Advanced NLP
+
+- [ ] Recurrent Neural Networks (RNN)
+- [ ] Long Short-Term Memory (LSTM)
+- [ ] Transformers
+- [ ] BERT
+- [ ] Sentence Embeddings
+- [ ] Semantic Search
+- [ ] Retrieval-Augmented Generation (RAG)
+
+## Key Learnings
+
+Through this repository, I am learning how to:
+
+- Process unstructured text using Python.
+- Understand the differences between stemming and lemmatization.
+- Extract grammatical and linguistic information from text.
+- Identify named entities in real-world sentences.
+- Build reusable text preprocessing pipelines.
+- Convert raw text into numerical feature vectors.
+- Prepare textual data for machine learning applications.
+- Optimize preprocessing code by avoiding repeated operations.
+
+## References and Acknowledgements
+
+- [Krish Naik – YouTube](https://www.youtube.com/@krishnaik06)
+- [NLTK Documentation](https://www.nltk.org/)
+- [Scikit-learn Documentation](https://scikit-learn.org/)
+- [Pandas Documentation](https://pandas.pydata.org/)
+
+These notebooks are part of my practical learning journey while following Krish Naik's NLP tutorials and experimenting with Python implementations.
+
+## Author
+
+**K. Praveen Kumar**
+
+B.Tech Computer Engineering – Artificial Intelligence  
+Marwadi University | Class of 2027
+
+- [GitHub](https://github.com/Praveen23-kk)
+- [LinkedIn](https://www.linkedin.com/in/k-praveen-kumar-6223aa280/)
+- [Portfolio](https://praveen23-kk.github.io/portfolio-pinto/)
+
+---
+
+This repository will continue to grow as I explore classical NLP, deep learning, transformers and modern AI engineering applications.
